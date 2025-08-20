@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>AI Tutor Demo</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(120deg, #181c24 0%, #232a36 100%);
+            margin: 0;
+            min-height: 100vh;
+            color: #e3e6ed;
+        }
+        .container {
+            max-width: 420px;
+            margin: 40px auto;
+            background: #232a36;
+            border-radius: 16px;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.32);
+            padding: 32px 28px 24px 28px;
+        }
+        h2 {
+            text-align: center;
+            color: #7ec7ff;
+            margin-bottom: 24px;
+            letter-spacing: 1px;
+        }
+        label {
+            font-weight: 500;
+            color: #b6c2e0;
+            margin-top: 12px;
+        }
+        select, input[type=number] {
+            width: 100%;
+            padding: 8px;
+            border-radius: 6px;
+            border: 1px solid #38404f;
+            margin-bottom: 10px;
+            font-size: 1em;
+            background: #181c24;
+            color: #e3e6ed;
+        }
+        select:focus, input[type=number]:focus {
+            outline: none;
+            border-color: #7ec7ff;
+        }
+        button {
+            background: linear-gradient(90deg, #7ec7ff 0%, #4f8cff 100%);
+            color: #181c24;
+            border: none;
+            border-radius: 6px;
+            padding: 10px 0;
+            width: 100%;
+            font-size: 1.08em;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(79,140,255,0.18);
+            transition: background 0.2s, color 0.2s;
+        }
+        button:active {
+            background: #4f8cff;
+            color: #fff;
+        }
+        .result {
+            margin-top: 24px;
+            font-size: 1.15em;
+            background: #181c24;
+            border-radius: 8px;
+            padding: 16px;
+            color: #7ec7ff;
+            box-shadow: 0 2px 8px rgba(79,140,255,0.10);
+            border: 1px solid #38404f;
+        }
+        .card {
+            background: #232a36;
+            border-radius: 10px;
+            padding: 18px 14px;
+            margin-top: 18px;
+            box-shadow: 0 2px 8px rgba(79,140,255,0.10);
+            border: 1px solid #38404f;
+        }
+        @media (max-width: 600px) {
+            .container { padding: 18px 8px; }
+        }
+        .loading {
+            text-align: center;
+            color: #7ec7ff;
+            font-size: 1.1em;
+            margin-top: 12px;
+        }
+        ::placeholder {
+            color: #b6c2e0;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>AI Tutor Demo</h2>
+    <div class="card">
+        <form id="questionForm">
+            <label for="student_id">Student:</label>
+            <select id="student_id" name="student_id">
+                {% for s in students %}
+                <option value="{{s}}">{{s}}</option>
+                {% endfor %}
+            </select>
+            <label for="concept_id">Concept:</label>
+            <select id="concept_id" name="concept_id">
+                {% for c in concepts %}
+                <option value="{{c}}">{{c}}</option>
+                {% endfor %}
+            </select>
+            <button type="button" onclick="getNextQuestion()">Get Recommendation</button>
+        </form>
+        <div class="loading" id="loading" style="display:none;">Loading...</div>
+        <div class="result" id="recommendation"></div>
+    </div>
+    <form id="interactionForm" class="card" style="display:none;">
+        <h3 style="color:#7ec7ff;">Submit Answer</h3>
+        <label for="difficulty">Difficulty:</label>
+        <input type="number" id="difficulty" name="difficulty" min="1" max="5" required>
+        <label for="correct">Correct?</label>
+        <select id="correct" name="correct">
+            <option value="1">Yes</option>
+            <option value="0">No</option>
+        </select>
+        <button type="button" onclick="submitInteraction()">Submit</button>
+    </form>
+</div>
+<script>
+function showLoading(show) {
+    document.getElementById('loading').style.display = show ? 'block' : 'none';
+}
+function getNextQuestion() {
+    var student_id = document.getElementById('student_id').value;
+    var concept_id = document.getElementById('concept_id').value;
+    showLoading(true);
+    fetch('/next_question', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+        body: `student_id=${student_id}&concept_id=${concept_id}`
+    })
+    .then(response => response.json())
+    .then(data => {
+        showLoading(false);
+        // Show values as integers
+        const recDiff = parseInt(data.recommended_difficulty);
+        const estMastery = Math.round(data.estimated_mastery);
+        document.getElementById('recommendation').innerHTML =
+            `<span style='color:#7ec7ff;'>Recommended Difficulty:</span> <b>${recDiff}</b><br>` +
+            `<span style='color:#b6c2e0;'>Estimated Mastery:</span> <b>${estMastery}</b>`;
+        document.getElementById('difficulty').value = recDiff;
+        document.getElementById('interactionForm').style.display = 'block';
+    });
+}
+function submitInteraction() {
+    var student_id = document.getElementById('student_id').value;
+    var concept_id = document.getElementById('concept_id').value;
+    var difficulty = document.getElementById('difficulty').value;
+    var correct = document.getElementById('correct').value;
+    showLoading(true);
+    fetch('/add_interaction', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+        body: `student_id=${student_id}&concept_id=${concept_id}&difficulty=${difficulty}&correct=${correct}`
+    })
+    .then(response => response.json())
+    .then(data => {
+        getNextQuestion();
+    });
+}
+</script>
+</body>
+</html>
